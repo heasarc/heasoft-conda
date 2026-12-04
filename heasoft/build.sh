@@ -114,37 +114,5 @@ fi
 find $PREFIX/$HEA_SUBDIR/lib -type f ! -type l -name "*$SHLIB_EXT*" -exec chmod 755 {} \;
 
 
-# write initialization scripts
-# 1. write them to bin/heainit.[c]sh
-# 2. Write a script bin/.xspe-post-link.sh that copies bin/heainit.[c]sh
-#    to $PREFIX/etc/conda/activate.d so they are executed after installation
-#    and when the conda environment is activavted.
-cat <<EOF >$PREFIX/bin/heainit.sh
-#!/bin/bash
-export HEADAS=\$CONDA_PREFIX/$HEA_SUBDIR
-echo "activating heasoft in \$HEADAS"
-source \$HEADAS/BUILD_DIR/headas-init.sh
-EOF
-chmod +x $PREFIX/bin/heainit.sh
-cat <<EOF >$PREFIX/bin/heainit.csh
-#!/bin/bash
-setenv HEADAS \$CONDA_PREFIX/$HEA_SUBDIR
-echo "activating heasoft in \$HEADAS"
-source \$HEADAS/BUILD_DIR/headas-init.csh
-EOF
-chmod +x $PREFIX/bin/heainit.csh
-
-cat <<EOF >$PREFIX/bin/.heasoft-post-link.sh
-mkdir -p \$CONDA_PREFIX/etc/conda/activate.d
-cp \$CONDA_PREFIX/bin/heainit.*sh \$CONDA_PREFIX/etc/conda/activate.d/
-
-mkdir -p \$CONDA_PREFIX/etc/conda/deactivate.d
-cp \$CONDA_PREFIX/$HEA_SUBDIR/BUILD_DIR/headas-uninit.*sh \$CONDA_PREFIX/etc/conda/deactivate.d/
-
-# fix conda x11 for mac
-bash \$CONDA_PREFIX/$HEA_SUBDIR/BUILD_DIR/fix-x11-conda.sh \$CONDA_PREFIX
-EOF
-cat <<EOF >$PREFIX/bin/.heasoft-pre-unlink.sh
-rm \$CONDA_PREFIX/etc/conda/activate.d/heainit.*sh > /dev/null 2>&1
-rm \$CONDA_PREFIX/etc/conda/deactivate.d/headas-uninit.*sh > /dev/null 2>&1
-EOF
+# Install conda activation/deactivation scripts
+bash "$RECIPE_DIR/../scripts/install_activation.sh"

@@ -31,7 +31,7 @@ source:
     - fix-x11-conda.patch
 
 build:
-  number: 2
+  number: 3
 
 requirements:
   ignore_run_exports:
