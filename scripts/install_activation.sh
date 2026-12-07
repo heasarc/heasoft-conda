@@ -1,10 +1,7 @@
-#!/bin/bash
 # Install conda activation and deactivation scripts.
 #
-# Called from package build.sh scripts. Expects $PREFIX and
+# Sourced from package build.sh scripts. Expects $PREFIX and
 # $HEA_SUBDIR to be set by the caller.
-
-set -e
 
 mkdir -p "$PREFIX/etc/conda/activate.d"
 mkdir -p "$PREFIX/etc/conda/deactivate.d"

@@ -103,4 +103,4 @@ find $PREFIX/$HEA_SUBDIR/lib -type f ! -type l -name "*$SHLIB_EXT*" -exec chmod 
 
 
 # Install conda activation/deactivation scripts
-bash "$RECIPE_DIR/../scripts/install_activation.sh"
+source "$RECIPE_DIR/../scripts/install_activation.sh"
