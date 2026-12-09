@@ -5,27 +5,9 @@ set -o pipefail
 
 HEA_SUBDIR=heasoft
 
-ostype=$(uname)
-if [ "$ostype" = "Darwin" ]; then
-
-    # remove extra @rpath // needed for perl pipelines; e.g. xrtpipeline
-    for conf in `find . -type f -name "configure" -path "*BUILD_DIR*"`; do
-        sed -i '' 's|-Wl,-rpath,\\$HD_TOP_EXEC_PFX/lib||g' $conf
-    done
-
-    # fix python library in mac x86_64
-    if [ "$OSX_ARCH" = "x86_64" ]; then
-        for conf in `find . -type f -name "configure" -path "*BUILD_DIR*"`; do
-            sed -i '' 's/^.*PYTHON_LIBRARY=.*$/PYTHON_LIBRARY=-Wl,-undefined,dynamic_lookup/' $conf
-        done
-        export CXXFLAGS="${CXXFLAGS} -D_LIBCPP_DISABLE_AVAILABILITY"
-    fi
-fi
-# Export PERL & MAKE settings to avoid relying on leakage from hosts:
-export MAKE="$PREFIX/bin/make"
-export PERL="$PREFIX/bin/perl"
-
-bash BUILD_DIR/fix-x11-conda.sh $PREFIX
+source "$RECIPE_DIR/../scripts/heasoft_build_setup.sh"
+# Apply shared platform fixes and prepare the build environment.
+heasoft_build_setup
 
 
 configure_args=(
@@ -39,13 +21,7 @@ configure_args=(
     --with-fftw=$PREFIX
 )
 
-# Using the conda Tk breaks FV on macOS:
-mask_files="libtk8.6.dylib" # libtcl8.6.dylib"
-if [ "$ostype" = "Darwin" ]; then
-    for file in $mask_files; do
-        mv $PREFIX/lib/$file $PREFIX/lib/${file}.off
-    done
-elif [ "$ostype" = "Linux" ]; then
+if [ "$HEASOFT_OSTYPE" = "Linux" ]; then
     configure_args+=("--with-tk=$PREFIX/lib")
 fi
 
@@ -70,49 +46,14 @@ cp ../Xspec/BUILD_DIR/Makefile-std $PREFIX/$HEA_SUBDIR/bin/
 # Copy fix-x11-conda.sh; we are inside BUILD_DIR
 cp fix-x11-conda.sh $PREFIX/$HEA_SUBDIR/BUILD_DIR/
 
-# Assemble "tklib" folder and other items needed by compiled
-# version of FV on Linux:
-if [ "$ostype" = "Linux" ]; then
-    FV_DIR=$PREFIX/$HEA_SUBDIR/lib/fv
-    FV_TKLIB=$FV_DIR/tklib
-    itcldir=`find $PREFIX/lib -type d -name itcl\* | xargs basename`
-    itkdir=`find $PREFIX/$HEA_SUBDIR/lib -type d -name itk\* | xargs basename`
-    tixdir=`find $PREFIX/$HEA_SUBDIR/lib -type d -name Tix\* | xargs basename`
-    mkdir -p $FV_TKLIB/xpa
-    cp -rL $PREFIX/lib/tcl8* $FV_TKLIB/.
-    cp -rL $PREFIX/lib/tk8* $FV_TKLIB/.
-    cp -rL $PREFIX/lib/$itcldir $FV_TKLIB/.
-    rm -f $FV_TKLIB/$itcldir/libitcl*
-    cp -rL $PREFIX/$HEA_SUBDIR/lib/$itkdir $FV_TKLIB/.
-    cp -rL $PREFIX/$HEA_SUBDIR/lib/iwidgets* $FV_TKLIB/.
-    cp -rL $PREFIX/$HEA_SUBDIR/lib/pow $FV_TKLIB/.
-    cp -rL $PREFIX/$HEA_SUBDIR/lib/$tixdir $FV_TKLIB/.
-    cp ../tcltk/xpa/pkgIndex.tcl $FV_TKLIB/xpa/.
-    cp ../tcltk/xpa/test.tcl $FV_TKLIB/xpa/.
-    find $FV_TKLIB -type f -exec sed -i.bak "s/-encoding utf-8//g" {} +
-    find $FV_TKLIB -type f -name '*.bak' -exec rm -f {} +
-    ln -s $FV_TKLIB $PREFIX/$HEA_SUBDIR/bin/.
-    ln -s $FV_TKLIB/$tixdir $PREFIX/$HEA_SUBDIR/bin/.
-    ln -s $PREFIX/$HEA_SUBDIR/lib/$itkdir/lib$itkdir.so $PREFIX/$HEA_SUBDIR/lib/.
-    ln -s $PREFIX/$HEA_SUBDIR/lib/$tixdir/lib$tixdir.so $PREFIX/$HEA_SUBDIR/lib/.
-    ln -s $PREFIX/lib/$itcldir/lib$itcldir.so $PREFIX/lib/.
-    cp -r ../ftools/guis/fv/class $FV_DIR/.
-    cp -r ../ftools/guis/fv/doc $FV_DIR/.
-    cp -r ../tcltk/pow/*.html $FV_DIR/doc/.
-    ln -s $FV_DIR/doc $PREFIX/$HEA_SUBDIR/bin/.
-    ln -s $FV_DIR/class $PREFIX/$HEA_SUBDIR/bin/.
+if [ "$HEASOFT_OSTYPE" = "Linux" ]; then
+    # Assemble the FV runtime tree from the installed Tcl/Tk components.
+    assemble_fv_linux
 fi
 
-if [ "$ostype" = "Darwin" ]; then
-    for file in $mask_files; do
-        mv $PREFIX/lib/${file}.off $PREFIX/lib/${file}
-    done
-fi
-
-# we need all libraries to be writable so conda-build can
-# modify the rpath, etc. (e.g. libxpa.so.1.0)
-find $PREFIX/$HEA_SUBDIR/lib -type f ! -type l -name "*$SHLIB_EXT*" -exec chmod 755 {} \;
+# Restore masked libraries and finalize installed shared-library permissions.
+heasoft_build_teardown
 
 
-# Install conda activation/deactivation scripts
-source "$RECIPE_DIR/../scripts/install_activation.sh"
+# Install conda activation and deactivation hooks.
+install_heasoft_activation
