@@ -33,6 +33,9 @@ requirements:
     - ${{ compiler('cxx') }}
     - ${{ compiler('c') }}
     - ${{ compiler('fortran') }}
+    - if: linux
+      then:
+        - sysroot_${{ target_platform }} =${{ linux_sysroot_version }}
     - pkg-config
     - libcurl
     - zlib
