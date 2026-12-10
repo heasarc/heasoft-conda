@@ -4,6 +4,11 @@ heasoft_version:
 xspec_version:
   - "13.0.1"
 
+# Keep Linux binaries runnable on older glibc hosts; otherwise the compiler
+# may select the newest sysroot and raise the minimum glibc requirement.
+linux_sysroot_version:
+  - "2.17"
+
 c_compiler_version:
   - if: linux
     then: "16.2.0"
