@@ -1,6 +1,6 @@
 context:
   name: "fviewer"
-  version: "0.4.5"         # Replace with your package version
+  version: "0.5.1"         # Replace with your package version
 
 package:
   name: ${{ name|lower }}
@@ -8,7 +8,7 @@ package:
 
 source:
   url: https://pypi.io/packages/source/${{ name[0] }}/${{ name }}/${{ name }}-${{ version }}.tar.gz
-  sha256: d861b99bfb268227e934493ae6a4ef5fcd9eed0de42f74dc3b24dd46c79e6833
+  sha256: 4cca36fbe5940a35f88d19ab1ed97c673b247506798e896b19a1ef3d8aba0bba
 
 build:
   noarch: python
